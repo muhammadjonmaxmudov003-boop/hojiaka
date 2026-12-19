@@ -18,3 +18,37 @@ jobs:
       - run: cp app/build/outputs/apk/release/app-release.apk Hojiaka.apk
       - uses: actions/upload-artifact@v4
         with: { name: Hojiaka, path: Hojiaka.apk }
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Hojiaka.apk --title "Hojiaka (oxirgi versiya)" --notes "Telefonga o'rnatish uchun Hojiaka.apk ni yuklab oling." --latest
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Hojiaka }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r -g Hojiaka.apk
+            adb logcat -c
+            adb shell am start -n uz.hojiaka.app/.MainActivity; sleep 6
+            adb exec-out screencap -p > main.png; echo "SHOT main"; base64 -w0 main.png; echo; echo "END"
+            adb shell input swipe 500 1800 500 600; sleep 2
+            adb exec-out screencap -p > main2.png; echo "SHOT main2"; base64 -w0 main2.png; echo; echo "END"
+            adb shell am start -n uz.hojiaka.app/.AnswerActivity --es q "salom qalaysiz"; sleep 8
+            adb exec-out screencap -p > answer.png; echo "SHOT answer"; base64 -w0 answer.png; echo; echo "END"
+            adb shell am start -n uz.hojiaka.app/.MainActivity; sleep 3
+            adb shell am startservice -n uz.hojiaka.app/.WakeService || true; sleep 5
+            echo "LOGCAT"; adb logcat -d -s AndroidRuntime:E | tail -n 60; echo "ENDLOG"
