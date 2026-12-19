@@ -86,6 +86,7 @@ class MainActivity : Activity() {
                 hint = "Kalitni shu yerga qo‘ying"; textSize = 16f
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 isSingleLine = true
+                typeface = android.graphics.Typeface.DEFAULT
             }
             card.addView(keyIn, Ui.lp(c, 6))
             card.addView(Ui.button(c, "Saqlash") {

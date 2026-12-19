@@ -41,13 +41,14 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
+            adb root || true; sleep 3
             adb install -r -g Hojiaka.apk
             adb logcat -c
             adb shell am start -n uz.hojiaka.app/.MainActivity; sleep 6
             adb exec-out screencap -p > main.png; echo "SHOT main"; base64 -w0 main.png; echo; echo "END"
-            adb shell input swipe 500 1800 500 600; sleep 2
+            adb shell input swipe 540 1900 540 400 400; sleep 2
             adb exec-out screencap -p > main2.png; echo "SHOT main2"; base64 -w0 main2.png; echo; echo "END"
-            adb shell am start -n uz.hojiaka.app/.AnswerActivity --es q "salom qalaysiz"; sleep 8
+            adb shell am start -n uz.hojiaka.app/.AnswerActivity --es q "salom qalaysiz"; sleep 10
             adb exec-out screencap -p > answer.png; echo "SHOT answer"; base64 -w0 answer.png; echo; echo "END"
             adb shell am start -n uz.hojiaka.app/.MainActivity; sleep 3
             adb shell am startservice -n uz.hojiaka.app/.WakeService || true; sleep 5
