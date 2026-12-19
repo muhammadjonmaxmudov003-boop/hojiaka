@@ -1,0 +1,12 @@
+<resources>
+    <style name="Main" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#1C4F9C</item>
+        <item name="android:colorAccent">#1C4F9C</item>
+    </style>
+    <style name="Answer" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:colorAccent">#1C4F9C</item>
+    </style>
+</resources>
