@@ -86,9 +86,19 @@ Muhammadjon haqida: O'zbekistondan; Italiyada, Boloniya universitetida Electroni
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", sys))))
             .put("contents", contents)
             .put("generationConfig", JSONObject().put("maxOutputTokens", 600))
-        val res = JSONObject(post(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
-            mapOf("x-goog-api-key" to key), body.toString()))
+        var res: JSONObject? = null
+        var last: IOException? = null
+        for (m in listOf("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.6-flash")) {
+            try {
+                res = JSONObject(post("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent",
+                    mapOf("x-goog-api-key" to key), body.toString()))
+                break
+            } catch (e: IOException) {
+                last = e
+                if (!(e.message ?: "").startsWith("HTTP 404")) throw e
+            }
+        }
+        if (res == null) throw last ?: IOException("HTTP 404")
         val parts = res.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
         val sb = StringBuilder()
         for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
