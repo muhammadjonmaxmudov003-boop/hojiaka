@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+val keystoreFile: String? = System.getenv("KEYSTORE_FILE")
 android {
     namespace = "uz.hojiaka.app"
     compileSdk = 35
@@ -12,17 +13,21 @@ android {
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
+    // The release key never lives in this repository: CI passes it in from the SIGNING_KEY secret.
+    // Without it (local builds, forks) the APK gets the standard debug signature and is not released.
     signingConfigs {
-        create("fixed") {
-            storeFile = file("hojiaka.keystore")
-            storePassword = "hojiaka123"
+        if (keystoreFile != null) create("release") {
+            storeFile = file(keystoreFile)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
             keyAlias = "hojiaka"
-            keyPassword = "hojiaka123"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
         }
     }
     buildTypes {
-        getByName("debug") { signingConfig = signingConfigs.getByName("fixed") }
-        getByName("release") { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("fixed") }
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName(if (keystoreFile != null) "release" else "debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

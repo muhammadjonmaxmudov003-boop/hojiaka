@@ -14,15 +14,32 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
       - run: echo "sdk.dir=$ANDROID_HOME" > local.properties
-      - run: gradle :app:assembleRelease --stacktrace
-      - run: cp app/build/outputs/apk/release/app-release.apk Hojiaka.apk
+      - name: Build
+        id: build
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }} # "<password> <base64 of the keystore>"
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            read -r pass data <<< "$SIGNING_KEY"
+            echo "::add-mask::$pass"
+            printf '%s' "$data" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" KEYSTORE_PASSWORD="$pass"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::SIGNING_KEY is not set: this build has a debug signature and will not be released."
+          fi
+          gradle :app:assembleRelease --stacktrace
+          rm -f "$RUNNER_TEMP/release.keystore"
+          cp app/build/outputs/apk/release/app-release.apk Hojiaka.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs Hojiaka.apk
       - uses: actions/upload-artifact@v4
         with: { name: Hojiaka, path: Hojiaka.apk }
       - name: Release
+        if: github.ref == 'refs/heads/main' && steps.build.outputs.signed == 'true'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Hojiaka.apk --title "Hojiaka (oxirgi versiya)" --notes "Telefonga o'rnatish uchun Hojiaka.apk ni yuklab oling." --latest
+          gh release create latest Hojiaka.apk --title "Hojiaka (oxirgi versiya)" --notes "Telefonga o'rnatish uchun Hojiaka.apk ni yuklab oling. 1.0.5 yoki undan eski versiya o'rnatilgan bo'lsa, avval uni o'chiring: imzo kaliti yangilandi." --latest
   test:
     needs: build
     runs-on: ubuntu-latest
